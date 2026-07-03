@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<mule xmlns:jms="http://www.mulesoft.org/schema/mule/jms" xmlns:ee="http://www.mulesoft.org/schema/mule/ee/core"
+	xmlns:http="http://www.mulesoft.org/schema/mule/http"
+	xmlns="http://www.mulesoft.org/schema/mule/core" xmlns:doc="http://www.mulesoft.org/schema/mule/documentation" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.mulesoft.org/schema/mule/core http://www.mulesoft.org/schema/mule/core/current/mule.xsd
+http://www.mulesoft.org/schema/mule/http http://www.mulesoft.org/schema/mule/http/current/mule-http.xsd
+http://www.mulesoft.org/schema/mule/ee/core http://www.mulesoft.org/schema/mule/ee/core/current/mule-ee.xsd
+http://www.mulesoft.org/schema/mule/jms http://www.mulesoft.org/schema/mule/jms/current/mule-jms.xsd">
+	<http:listener-config name="HTTP_Listener_config" doc:name="HTTP Listener config" doc:id="7a456776-43aa-4fbd-b19d-cacad64d7518" >
+		<http:listener-connection host="0.0.0.0" port="8081" />
+	</http:listener-config>
+	<jms:config name="JMS_Config" doc:name="JMS Config" doc:id="5aec5a94-3e91-4be0-831b-7aa5b18951c4" >
+		<jms:active-mq-connection username="admin" password="admin" >
+			<jms:factory-configuration brokerUrl="tcp://localhost:61616" />
+		</jms:active-mq-connection>
+	</jms:config>
+	<flow name="project-api-03Flow" doc:id="21217cde-2a68-4724-9a7c-76226a710fbf" >
+		<http:listener doc:name="Listener" doc:id="a3145dab-4cd8-490f-af9f-82791ae3cdba" config-ref="HTTP_Listener_config" path="/emp"/>
+		<logger level="INFO" doc:name="Logger" doc:id="260a8c8a-b8ad-4870-9d51-de37b2f3a010" message="#[payload]"/>
+		<ee:transform doc:name="Transform Message" doc:id="0652bdea-9d55-4861-a835-31cfddb9b908" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="38c3dc0e-b09d-45c5-86d7-83483fa043c4" message="#[payload]"/>
+		<jms:publish doc:name="Publish" doc:id="30fb00d1-5cdc-492c-a574-acb537e40154" config-ref="JMS_Config" destination="empdetails"/>
+		<ee:transform doc:name="Transform Message" doc:id="d85f635c-bb69-4031-8e7c-b20663145cbc" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/pdf
+---
+payload]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="df7b11c0-4f6c-4d9f-b2d9-6969549889da" message="#[payload]"/>
+		<ee:transform doc:name="Transform Message" doc:id="662e9ce2-ce4a-40c6-afc3-1311d315b580" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+"publish succussfully"]]></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<error-handler >
+			<on-error-propagate enableNotifications="true" logException="true" doc:name="On Error Propagate" doc:id="e12dbf68-e219-499d-86d2-706d4449fb39" type="ANY">
+				<ee:transform doc:name="Transform Message" doc:id="f8979c2c-94e3-4500-96e7-38bfcd58094a" >
+					<ee:message >
+						<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+---
+{
+
+    "status": "fail",
+    "transactionId": correlationId,
+    "time": now(),
+    "errorMessage": error.description
+
+}]]></ee:set-payload>
+					</ee:message>
+				</ee:transform>
+			</on-error-propagate>
+		</error-handler>
+	</flow>
+	<!-- [STUDIO:"project-api-03Flow1"]<flow name="project-api-03Flow1" doc:id="a8ab4e83-0d7c-4bb8-9e4e-ffe895336e36" >
+		<jms:listener doc:name="On New Message" doc:id="98b3f797-015b-4d82-b5a1-5648c6437a9d" config-ref="JMS_Config" destination="empdetails" ackMode="IMMEDIATE"/>
+		<logger level="INFO" doc:name="Logger" doc:id="9ff74e4c-cd95-417d-beee-aba82e2f4e02" message="#[payload&#93;"/>
+		<ee:transform doc:name="Transform Message" doc:id="89cb87d4-a254-4ed3-ad3d-4cf36b2ad5d1" >
+			<ee:message >
+				<ee:set-payload ><![CDATA[%dw 2.0
+output application/json
+&#45;&#45;-
+{
+	"id":payload.id,
+	"name":payload.name
+}&#93;&#93;></ee:set-payload>
+			</ee:message>
+		</ee:transform>
+		<logger level="INFO" doc:name="Logger" doc:id="993a8f8f-099f-47e9-8b16-4a45f49b62e6" message="#[payload&#93;"/>
+	</flow> [STUDIO] -->
+</mule>
